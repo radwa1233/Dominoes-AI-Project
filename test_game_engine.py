@@ -1,7 +1,8 @@
 import random
 import unittest
-from board_stub import Board
-from domino import Domino, Move
+
+from board import Board
+from domino import Domino
 from game_engine import GameEngine
 
 
@@ -11,76 +12,84 @@ def random_choice(state):
 
 class TestGameEngine(unittest.TestCase):
     def test_setup(self):
-        e = GameEngine(Board())
-        self.assertEqual(len(e.board.chain), 1)
-        self.assertEqual(e.deck.size(), 14)
-        self.assertEqual(sorted(p.count() for p in e.players), [6, 7])
+        engine = GameEngine(Board())
+        self.assertEqual(len(engine.board.tiles), 1)
+        self.assertEqual(engine.deck.size(), 14)
+        self.assertEqual(sorted(player.count() for player in engine.players), [6, 7])
 
     def test_starter_has_biggest_double(self):
         for _ in range(50):
-            e = GameEngine(Board())
-            first = e.board.chain[0]
-            for p in e.players:
-                for t in p.hand:
-                    self.assertTrue((first.is_double(), first.pips()) >= (t.is_double(), t.pips()))
+            engine = GameEngine(Board())
+            first = engine.board.tiles[0]
+            for player in engine.players:
+                for tile in player.hand:
+                    self.assertGreaterEqual(
+                        (first.is_double(), first.pips()),
+                        (tile.is_double(), tile.pips()),
+                    )
 
     def test_illegal_move_rejected(self):
-        e = GameEngine(Board())
+        engine = GameEngine(Board())
         with self.assertRaises(ValueError):
-            e.play(Move(Domino(0, 0), "left"))
+            engine.play((Domino(7, 7), "left"))
 
     def test_visible_state_hides_opponent_hand(self):
-        e = GameEngine(Board())
-        state = e.get_visible_state()
-        opp = e.players[1 - e.current]
+        engine = GameEngine(Board())
+        state = engine.get_visible_state()
+        opponent = engine.players[1 - engine.current]
         self.assertNotIn("opponent_hand", state)
-        self.assertEqual(state["opponent_count"], opp.count())
-        for t in opp.hand:
-            self.assertNotIn(t, state["my_hand"])
+        self.assertEqual(state["opponent_count"], opponent.count())
+        for tile in opponent.hand:
+            self.assertNotIn(tile, state["my_hand"])
 
     def test_win_by_empty_hand(self):
-        e = GameEngine(Board())
-        e.players[0].hand = []
-        e.players[1].hand = [Domino(6, 6), Domino(1, 2)]
-        e.check_game_over()
-        self.assertTrue(e.game_over)
-        self.assertEqual((e.winner, e.score), (0, 15))
+        engine = GameEngine(Board())
+        engine.players[0].hand = []
+        engine.players[1].hand = [Domino(6, 6), Domino(1, 2)]
+        engine.check_game_over()
+        self.assertTrue(engine.game_over)
+        self.assertEqual((engine.winner, engine.score), (0, 15))
 
     def test_blocked_lower_pips_wins(self):
-        e = GameEngine(Board())
-        e.players[0].hand = [Domino(1, 1)]
-        e.players[1].hand = [Domino(6, 5)]
-        e.pass_count = 2
-        e.check_game_over()
-        self.assertEqual((e.reason, e.winner, e.score), ("blocked", 0, 9))
+        engine = GameEngine(Board())
+        engine.players[0].hand = [Domino(1, 1)]
+        engine.players[1].hand = [Domino(6, 5)]
+        engine.pass_count = 2
+        engine.check_game_over()
+        self.assertEqual((engine.reason, engine.winner, engine.score), ("blocked", 0, 9))
 
     def test_blocked_draw(self):
-        e = GameEngine(Board())
-        e.players[0].hand = [Domino(1, 2)]
-        e.players[1].hand = [Domino(0, 3)]
-        e.pass_count = 2
-        e.check_game_over()
-        self.assertEqual((e.winner, e.score), (None, 0))
+        engine = GameEngine(Board())
+        engine.players[0].hand = [Domino(1, 2)]
+        engine.players[1].hand = [Domino(0, 3)]
+        engine.pass_count = 2
+        engine.check_game_over()
+        self.assertEqual((engine.winner, engine.score), (None, 0))
 
     def test_full_random_games(self):
         for _ in range(300):
-            e = GameEngine(Board())
+            engine = GameEngine(Board())
             turns = 0
-            while not e.game_over:
-                e.play_turn(random_choice)
+            while not engine.game_over:
+                engine.play_turn(random_choice)
                 turns += 1
                 self.assertLess(turns, 200)
-            total = e.players[0].count() + e.players[1].count() + e.deck.size() + len(e.board.chain)
-            self.assertEqual(total, 28)
+            total_tiles = (
+                engine.players[0].count()
+                + engine.players[1].count()
+                + engine.deck.size()
+                + len(engine.board.tiles)
+            )
+            self.assertEqual(total_tiles, 28)
 
     def test_chain_is_valid(self):
         for _ in range(100):
-            e = GameEngine(Board())
-            while not e.game_over:
-                e.play_turn(random_choice)
-            c = e.board.chain
-            for a, b in zip(c, c[1:]):
-                self.assertEqual(a.right, b.left)
+            engine = GameEngine(Board())
+            while not engine.game_over:
+                engine.play_turn(random_choice)
+            tiles = engine.board.tiles
+            for first, second in zip(tiles, tiles[1:]):
+                self.assertEqual(first.right, second.left)
 
 
 if __name__ == "__main__":
