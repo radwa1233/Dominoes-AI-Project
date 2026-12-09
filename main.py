@@ -141,14 +141,14 @@ class DominoGameController:
         if self.pass_count >= 2:
             p_pips, ai_pips = self.player.total_pips(), self.ai_entity.total_pips()
             if p_pips < ai_pips:
-                pts = ai_pips - p_pips
+                pts = ai_pips 
                 self.player_score += pts
                 return self._finish_round(
                     f"BLOCKED! You win +{pts} pts ({p_pips} vs {ai_pips})",
                     f"Game Blocked!\nYour pips: {p_pips} | AI pips: {ai_pips}\nYou win +{pts} points!"
                 )
             if ai_pips < p_pips:
-                pts = p_pips - ai_pips
+                pts = p_pips 
                 self.ai_score += pts
                 return self._finish_round(
                     f"BLOCKED! AI wins +{pts} pts ({ai_pips} vs {p_pips})",
