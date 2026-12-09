@@ -22,15 +22,3 @@ class Domino:
 
     def __repr__(self):
         return f"[{self.left}|{self.right}]"
-
-
-class Move:
-    def __init__(self, tile, side=None):
-        self.tile = tile
-        self.side = side  # "left", "right", or None for the first tile
-
-    def __eq__(self, other):
-        return self.tile == other.tile and self.side == other.side
-
-    def __repr__(self):
-        return f"{self.tile}->{self.side}"
